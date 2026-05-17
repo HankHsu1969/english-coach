@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>English Coach — 英語口語練習</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #1c2433;
+    --muted: #6b7689;
+    --accent: #3b6ef5;
+    --accent-dark: #2a52c7;
+    --teal: #11a8a0;
+    --warn-bg: #fff6e0;
+    --warn-border: #f0c14b;
+    --ok: #1f9d63;
+    --line: #e4e8f0;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Microsoft JhengHei", -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 760px;
+    margin: 0 auto;
+    min-height: 100%;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+  }
+  .screen { display: none; flex: 1; flex-direction: column; padding: 20px; }
+  .screen.active { display: flex; }
+
+  h1 { font-size: 22px; letter-spacing: .5px; }
+  h2 { font-size: 17px; margin-bottom: 12px; }
+  .sub { color: var(--muted); font-size: 14px; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 20px; background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar .logo { font-size: 20px; }
+  .topbar .grow { flex: 1; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card .tag {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px; font-weight: 700;
+    border-radius: 6px;
+    padding: 2px 9px;
+    margin-bottom: 8px;
+  }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  input[type=text], input[type=password], textarea, select {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    background: #fbfcfe;
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  textarea { resize: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    transition: background .15s, transform .05s;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.full { width: 100%; }
+  .btn.ghost { background: #eef1f8; color: var(--ink); }
+  .btn.ghost:hover { background: #e2e7f2; }
+  .btn.lg { padding: 15px; font-size: 16px; }
+
+  .level-row, .scene-grid { display: grid; gap: 10px; }
+  .level-row { grid-template-columns: repeat(3, 1fr); }
+  .scene-grid { grid-template-columns: repeat(2, 1fr); }
+  .pick {
+    border: 2px solid var(--line);
+    background: #fbfcfe;
+    border-radius: 12px;
+    padding: 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color .15s, background .15s;
+  }
+  .pick:hover { border-color: #b9c6e8; }
+  .pick.sel { border-color: var(--accent); background: #eef3ff; }
+  .pick .emoji { font-size: 24px; display: block; }
+  .pick .name { display: block; font-weight: 700; font-size: 14px; margin-top: 4px; }
+  .pick .desc { display: block; font-size: 12px; color: var(--muted); }
+
+  /* chat */
+  .chat-wrap { flex: 1; display: flex; flex-direction: column; padding: 0; }
+  .chat-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .chat-head .title { font-weight: 700; font-size: 15px; }
+  .chat-head .meta { font-size: 12px; color: var(--muted); }
+  .icon-btn {
+    background: #eef1f8; border: none; border-radius: 9px;
+    width: 38px; height: 38px; font-size: 17px; cursor: pointer;
+  }
+  .icon-btn.on { background: var(--accent); }
+  .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; font-size: 15px; white-space: pre-wrap; }
+  .msg.ai { background: var(--card); border: 1px solid var(--line); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.user { background: var(--accent); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .correction {
+    align-self: flex-end; max-width: 82%;
+    background: var(--warn-bg); border: 1px solid var(--warn-border);
+    border-radius: 12px; padding: 10px 13px; font-size: 13.5px;
+  }
+  .correction .h { font-weight: 700; color: #9a6800; margin-bottom: 4px; }
+  .correction .line { margin: 2px 0; }
+  .correction .bad { color: #c0392b; text-decoration: line-through; }
+  .correction .good { color: var(--ok); font-weight: 600; }
+  .correction.ok { background: #e9f8ef; border-color: #abdcc0; }
+  .correction.ok .h { color: var(--ok); }
+  .speak-btn {
+    background: none; border: none; cursor: pointer; font-size: 13px;
+    color: var(--muted); padding: 2px 0; margin-top: 4px;
+  }
+  .composer {
+    display: flex; gap: 8px; padding: 12px 16px;
+    background: var(--card); border-top: 1px solid var(--line);
+    align-items: flex-end;
+  }
+  .composer textarea { flex: 1; max-height: 110px; }
+  .typing { font-size: 13px; color: var(--muted); padding: 4px 16px 10px; }
+
+  .notebook-item {
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+  }
+  .notebook-item:hover { background: #f7f9ff; }
+  .vocab, .pattern {
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 11px 13px; margin-bottom: 9px; background: #fbfcfe;
+  }
+  .vocab .w { font-weight: 700; font-size: 15px; color: var(--accent-dark); }
+  .vocab .pos { font-size: 12px; color: var(--muted); margin-left: 6px; }
+  .vocab .mean { font-size: 14px; }
+  .vocab .ex, .pattern .ex { font-size: 13px; color: var(--muted); font-style: italic; margin-top: 3px; }
+  .pattern .p { font-weight: 700; font-size: 14.5px; color: var(--teal); }
+  .pattern .mean { font-size: 13.5px; }
+
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+  .err { background: #fdecec; border: 1px solid #f3b6b6; color: #b22; padding: 10px 13px; border-radius: 10px; font-size: 14px; margin-bottom: 12px; }
+  .footnote { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  a { color: var(--accent); }
+  .spinner {
+    width: 16px; height: 16px; border: 2.5px solid #ffffff70;
+    border-top-color: #fff; border-radius: 50%;
+    display: inline-block; animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ========== API KEY ========== -->
+  <section id="screen-key" class="screen active">
+    <div style="margin:auto 0; width:100%;">
+      <h1 style="text-align:center;">🗣️ English Coach</h1>
+      <p class="sub" style="text-align:center; margin:6px 0 22px;">你的 AI 英語口語練習夥伴</p>
+      <div class="card">
+        <h2>輸入 Google API Key</h2>
+        <p class="sub" style="margin-bottom:14px;">本 App 直接呼叫 Google Gemini API。金鑰只會存在你自己的瀏覽器（localStorage），不會上傳到任何伺服器。</p>
+        <label for="apiKey">API Key</label>
+        <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off" />
+        <label for="modelSel" style="margin-top:14px;">使用模型</label>
+        <select id="modelSel">
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash（推薦・對話與糾錯品質佳）</option>
+          <option value="gemini-2.0-flash">Gemini 2.0 Flash（速度快・穩定）</option>
+        </select>
+        <div id="keyErr"></div>
+        <button class="btn full lg" id="saveKey" style="margin-top:16px;">儲存並開始</button>
+        <p class="footnote">尚未有金鑰？可至 <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> 免費申請。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== HOME / SETUP ========== -->
+  <section id="screen-home" class="screen">
+    <div class="topbar" style="margin:-20px -20px 16px;">
+      <span class="logo">🗣️</span>
+      <span class="title" style="font-weight:700;">English Coach</span>
+      <span class="grow"></span>
+      <button class="icon-btn" id="goNotebooks" title="我的筆記本">📒</button>
+      <button class="icon-btn" id="changeKey" title="更換金鑰">🔑</button>
+    </div>
+
+    <h2 style="margin-bottom:4px;">開始一次練習</h2>
+    <p class="sub" style="margin-bottom:16px;">填好下面三項，就能進入對話練習。</p>
+
+    <div class="card">
+      <span class="tag">A</span>
+      <label for="job">我的職業</label>
+      <input type="text" id="job" placeholder="例如：軟體工程師、護理師、學生、業務..." />
+      <p class="footnote">AI 會依你的職業挑選相關的字彙與情境。</p>
+    </div>
+
+    <div class="card">
+      <span class="tag">B</span>
+      <label>我的英文水平</label>
+      <div class="level-row" id="levelRow">
+        <div class="pick" data-level="初學者">
+          <span class="emoji">🌱</span><span class="name">初學者</span>
+          <span class="desc">簡單短句</span>
+        </div>
+        <div class="pick" data-level="中級">
+          <span class="emoji">🌿</span><span class="name">中級</span>
+          <span class="desc">日常會話</span>
+        </div>
+        <div class="pick" data-level="進階">
+          <span class="emoji">🌳</span><span class="name">進階</span>
+          <span class="desc">自然流利</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="tag">C</span>
+      <label>選擇練習場景</label>
+      <div class="scene-grid" id="sceneGrid"></div>
+      <div id="customWrap" style="display:none; margin-top:10px;">
+        <input type="text" id="customScene" placeholder="描述你想練習的場景，例如：跟外國客戶開週會" />
+      </div>
+    </div>
+
+    <div class="card">
+      <label>🔊 朗讀語音（選用）</label>
+      <div style="display:flex; gap:8px;">
+        <select id="voiceSel" style="flex:1;"></select>
+        <button class="btn ghost" id="testVoice" type="button" style="white-space:nowrap;">▶ 試聽</button>
+      </div>
+      <p class="footnote">標記 ⭐ 的是較自然的免費神經語音，完全免費、無使用上限。</p>
+      <p class="footnote" id="voiceHint" style="color:#9a6800;"></p>
+    </div>
+
+    <button class="btn full lg" id="startBtn">開始練習 →</button>
+    <div id="homeErr"></div>
+  </section>
+
+  <!-- ========== CHAT ========== -->
+  <section id="screen-chat" class="screen" style="padding:0;">
+    <div class="chat-head">
+      <button class="icon-btn" id="chatBack" title="返回">←</button>
+      <div style="flex:1; min-width:0;">
+        <div class="title" id="chatTitle">練習中</div>
+        <div class="meta" id="chatMeta"></div>
+      </div>
+      <button class="icon-btn" id="ttsToggle" title="朗讀 AI 回覆">🔊</button>
+      <button class="btn ghost" id="endBtn" style="padding:9px 12px; font-size:13px;">結束並做筆記</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="typing" id="typing" style="display:none;">AI 夥伴正在輸入…</div>
+    <div class="composer">
+      <button class="icon-btn" id="micBtn" title="語音輸入">🎤</button>
+      <textarea id="chatInput" rows="1" placeholder="用英文輸入，或按 🎤 開口說…"></textarea>
+      <button class="btn" id="sendBtn">送出</button>
+    </div>
+  </section>
+
+  <!-- ========== NOTEBOOK DETAIL ========== -->
+  <section id="screen-note" class="screen">
+    <div class="topbar" style="margin:-20px -20px 16px;">
+      <button class="icon-btn" id="noteBack">←</button>
+      <span class="title" style="font-weight:700;">📝 學習筆記本</span>
+    </div>
+    <div id="noteHead"></div>
+    <div id="noteGenMsg"></div>
+    <div id="noteBody"></div>
+    <button class="btn full" id="noteHome" style="margin-top:8px;">回到主畫面</button>
+  </section>
+
+  <!-- ========== NOTEBOOK LIST ========== -->
+  <section id="screen-notes" class="screen">
+    <div class="topbar" style="margin:-20px -20px 16px;">
+      <button class="icon-btn" id="notesBack">←</button>
+      <span class="title" style="font-weight:700;">📒 我的筆記本</span>
+    </div>
+    <p class="sub" style="margin-bottom:14px;">每次練習結束後自動產生的生詞與句型，隨時可複習。</p>
+    <div id="notesList"></div>
+  </section>
+
+</div>
+
+<!-- 獨立的錯誤偵測腳本：即使主程式有語法錯誤也能把錯誤顯示在畫面上 -->
+<script>
+(function(){
+  function showErr(msg){
+    var d = document.getElementById("__globalErr");
+    if(!d){
+      d = document.createElement("div");
+      d.id = "__globalErr";
+      d.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#b22222;"
+        + "color:#fff;padding:10px 14px;font:13px/1.6 sans-serif;white-space:pre-wrap;";
+      (document.body || document.documentElement).appendChild(d);
+    }
+    d.textContent = "⚠ 程式發生錯誤（請截圖回報給開發者）：\n" + msg;
+  }
+  window.addEventListener("error", function(e){
+    showErr((e.message || "未知錯誤") + "\n位置："
+      + String(e.filename || "").split("/").pop() + " 第 " + (e.lineno || "?") + " 行");
+  });
+  window.addEventListener("unhandledrejection", function(e){
+    var r = e.reason;
+    showErr("未處理的 Promise 錯誤：" + ((r && r.message) || r));
+  });
+})();
+</script>
+<script>
+"use strict";
+
+// ---------- 場景定義 ----------
+const SCENES = [
+  { id:"restaurant", emoji:"🍽️", name:"餐廳點餐", desc:"Ordering food",
+    ctx:"You are a friendly waiter/waitress at a restaurant. The learner is a customer ordering a meal." },
+  { id:"travel", emoji:"✈️", name:"旅遊與機場", desc:"Travel & airport",
+    ctx:"You are airport / hotel / tourism staff. The learner is a traveler asking for help, checking in, or asking directions." },
+  { id:"interview", emoji:"💼", name:"工作面試", desc:"Job interview",
+    ctx:"You are a hiring manager conducting a job interview. Ask the learner common interview questions related to their occupation." },
+  { id:"meeting", emoji:"📊", name:"商務會議", desc:"Business meeting",
+    ctx:"You are a colleague in a business meeting. Discuss project updates, plans and opinions with the learner." },
+  { id:"doctor", emoji:"🩺", name:"看醫生", desc:"Doctor's visit",
+    ctx:"You are a doctor at a clinic. The learner is a patient describing symptoms and asking questions." },
+  { id:"shopping", emoji:"🛍️", name:"購物逛街", desc:"Shopping",
+    ctx:"You are a shop assistant. The learner is a customer shopping for clothes or items." },
+  { id:"smalltalk", emoji:"☕", name:"日常閒聊", desc:"Casual small talk",
+    ctx:"You are a friendly new acquaintance making casual small talk with the learner about daily life, hobbies and weekend plans." },
+  { id:"custom", emoji:"✏️", name:"自訂場景", desc:"Your own scenario",
+    ctx:"" }
+];
+
+// ---------- 狀態 ----------
+const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const state = {
+  apiKey: "", model: "gemini-2.5-flash",
+  job: "", level: "", scene: null, customScene: "",
+  messages: [],      // {role:'user'|'assistant', content, display, correction}
+  systemPrompt: "",
+  tts: false, busy: false,
+  voiceURI: ""
+};
+
+const $ = id => document.getElementById(id);
+function show(screenId){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(screenId).classList.add("active");
+}
+
+// 安全的 localStorage 包裝：在內嵌瀏覽器 / 隱私模式下存取失敗時不拋例外
+const safeLS = (function(){
+  var ls = null;
+  try { ls = window.localStorage; } catch(e){ ls = null; }
+  return {
+    get: function(k){ try { return ls ? ls.getItem(k) : null; } catch(e){ return null; } },
+    set: function(k, v){ try { if(ls) ls.setItem(k, v); } catch(e){} }
+  };
+})();
+function esc(s){ return (s||"").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+// ---------- API 呼叫（Google Gemini）----------
+async function callGemini(messages, system, maxTokens){
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/"
+    + state.model + ":generateContent?key=" + encodeURIComponent(state.apiKey);
+  const contents = messages.map(m => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }]
+  }));
+  const genCfg = {
+    maxOutputTokens: maxTokens || 1500,
+    responseMimeType: "application/json"
+  };
+  // 關閉 2.5 系列的思考預算，讓回應更快且不佔用輸出額度
+  if(state.model.indexOf("2.5") !== -1) genCfg.thinkingConfig = { thinkingBudget: 0 };
+  const body = { contents: contents, generationConfig: genCfg };
+  if(system) body.systemInstruction = { parts: [{ text: system }] };
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){
+    let detail = "";
+    try { detail = (await res.json()).error?.message || ""; } catch(e){}
+    if(res.status === 400 && /API key|API_KEY/i.test(detail))
+      throw new Error("API Key 無效，請檢查金鑰是否正確。");
+    if(res.status === 403)
+      throw new Error("API Key 沒有權限或已失效，請重新確認金鑰。");
+    if(res.status === 429)
+      throw new Error("呼叫次數過於頻繁或已達免費額度，請稍後再試。");
+    throw new Error("API 錯誤 (" + res.status + ")：" + detail);
+  }
+  const data = await res.json();
+  const cand = data.candidates && data.candidates[0];
+  if(!cand){
+    if(data.promptFeedback && data.promptFeedback.blockReason)
+      throw new Error("內容被安全機制攔截，請換個說法再試。");
+    throw new Error("沒有取得回應，請再試一次。");
+  }
+  if(cand.finishReason === "SAFETY")
+    throw new Error("回應被安全機制攔截，請換個說法再試。");
+  return ((cand.content && cand.content.parts) || []).map(p => p.text || "").join("");
+}
+
+// 從回應中擷取 JSON
+function parseJSON(text){
+  try { return JSON.parse(text); } catch(e){}
+  const m = text.match(/\{[\s\S]*\}/);
+  if(m){ try { return JSON.parse(m[0]); } catch(e){} }
+  return null;
+}
+
+// ---------- 初始化 ----------
+function init(){
+  state.apiKey = safeLS.get("ec_apikey") || "";
+  state.model = safeLS.get("ec_model") || "gemini-2.5-flash";
+  if(MODELS.indexOf(state.model) === -1) state.model = "gemini-2.5-flash";
+  state.job = safeLS.get("ec_job") || "";
+  state.level = safeLS.get("ec_level") || "";
+
+  renderScenes();
+  setupVoices();
+  setTimeout(setupVoices, 700);   // 部分瀏覽器語音清單延遲載入
+  browserHint();
+  $("modelSel").value = state.model;
+  $("job").value = state.job;
+  if(state.level) selectLevel(state.level);
+
+  if(state.apiKey){ show("screen-home"); }
+  else { show("screen-key"); }
+}
+
+// ---------- 金鑰畫面 ----------
+$("saveKey").onclick = () => {
+  try {
+    const k = $("apiKey").value.trim();
+    if(!k){ $("keyErr").innerHTML = '<div class="err">請輸入 API Key。</div>'; return; }
+    state.apiKey = k;
+    state.model = $("modelSel").value;
+    $("keyErr").innerHTML = "";
+    show("screen-home");                 // 先切畫面，確保一定能繼續
+    safeLS.set("ec_apikey", k);          // 再嘗試保存（失敗也不影響）
+    safeLS.set("ec_model", state.model);
+  } catch(err){
+    $("keyErr").innerHTML = '<div class="err">發生錯誤：'
+      + esc((err && err.message) || String(err)) + '</div>';
+  }
+};
+$("changeKey").onclick = () => {
+  $("apiKey").value = state.apiKey;
+  show("screen-key");
+};
+
+// ---------- 主畫面 ----------
+function renderScenes(){
+  const grid = $("sceneGrid");
+  grid.innerHTML = "";
+  SCENES.forEach(s => {
+    const d = document.createElement("div");
+    d.className = "pick";
+    d.dataset.scene = s.id;
+    d.innerHTML = '<span class="emoji">'+s.emoji+'</span>' +
+                  '<span class="name">'+s.name+'</span>' +
+                  '<span class="desc">'+s.desc+'</span>';
+    d.onclick = () => {
+      document.querySelectorAll("[data-scene]").forEach(x => x.classList.remove("sel"));
+      d.classList.add("sel");
+      state.scene = s.id;
+      $("customWrap").style.display = (s.id === "custom") ? "block" : "none";
+    };
+    grid.appendChild(d);
+  });
+}
+function selectLevel(lv){
+  state.level = lv;
+  document.querySelectorAll("[data-level]").forEach(x =>
+    x.classList.toggle("sel", x.dataset.level === lv));
+}
+document.querySelectorAll("[data-level]").forEach(el =>
+  el.onclick = () => selectLevel(el.dataset.level));
+
+$("goNotebooks").onclick = () => { renderNotesList(); show("screen-notes"); };
+
+$("startBtn").onclick = () => {
+  state.job = $("job").value.trim();
+  if(!state.job){ homeErr("請填寫 A. 你的職業。"); return; }
+  if(!state.level){ homeErr("請選擇 B. 你的英文水平。"); return; }
+  if(!state.scene){ homeErr("請選擇 C. 練習場景。"); return; }
+  state.customScene = $("customScene").value.trim();
+  if(state.scene === "custom" && !state.customScene){ homeErr("請描述你的自訂場景。"); return; }
+  $("homeErr").innerHTML = "";
+  safeLS.set("ec_job", state.job);
+  safeLS.set("ec_level", state.level);
+  beginConversation();
+};
+function homeErr(m){ $("homeErr").innerHTML = '<div class="err" style="margin-top:10px;">'+m+'</div>'; }
+
+// ---------- 對話 ----------
+function sceneObj(){ return SCENES.find(s => s.id === state.scene); }
+function sceneContext(){
+  const s = sceneObj();
+  if(s.id === "custom") return "Scenario described by the learner: " + state.customScene;
+  return s.ctx;
+}
+function sceneLabel(){
+  const s = sceneObj();
+  return s.id === "custom" ? ("自訂：" + state.customScene) : s.name;
+}
+
+function buildSystemPrompt(){
+  return [
+    "You are a warm, encouraging English conversation partner for a native Traditional Chinese speaker who is practicing spoken English.",
+    "",
+    "LEARNER PROFILE",
+    "- Occupation: " + state.job,
+    "- English level: " + state.level + " (初學者 = beginner, 中級 = intermediate, 進階 = advanced)",
+    "- Scenario: " + sceneContext(),
+    "",
+    "YOUR JOB",
+    "1. Play a believable character for the scenario and have a natural English conversation. Stay in character.",
+    "2. Match your English difficulty to the learner's level. For 初學者 use short, simple sentences and common words. For 中級 use everyday conversational English. For 進階 use natural, native-level English.",
+    "3. Keep each reply short (1-3 sentences) and end most turns with a question so the conversation keeps flowing.",
+    "4. After EVERY learner message, check it for English mistakes: grammar, wrong word choice, or unnatural phrasing. If there is a mistake, give a correction. The explanation MUST be in Traditional Chinese, simple, short and encouraging. If the learner's English is fine, set hasError to false.",
+    "5. Relate topics to the learner's occupation when it feels natural.",
+    "",
+    "OUTPUT FORMAT — respond with ONLY a single valid JSON object, no other text, no markdown fences:",
+    '{',
+    '  "reply": "your in-character English reply",',
+    '  "correction": {',
+    '    "hasError": true or false,',
+    '    "original": "the learner sentence that had a mistake, or empty string",',
+    '    "corrected": "the corrected English sentence, or empty string",',
+    '    "explanation": "用簡單中文說明哪裡錯、為什麼，或空字串"',
+    '  }',
+    '}'
+  ].join("\n");
+}
+
+function beginConversation(){
+  state.messages = [];
+  state.systemPrompt = buildSystemPrompt();
+  $("messages").innerHTML = "";
+  $("chatTitle").textContent = sceneObj().emoji + " " + sceneLabel();
+  $("chatMeta").textContent = state.job + " ・ " + state.level + " ・ " + state.model;
+  show("screen-chat");
+  // 隱藏的開場指令
+  state.messages.push({
+    role: "user", display: false,
+    content: "Please start our conversation now. Greet me in character and ask an opening question to begin the roleplay."
+  });
+  runTurn();
+}
+
+function apiMessages(){
+  return state.messages.map(m => ({ role: m.role, content: m.content }));
+}
+
+async function runTurn(){
+  state.busy = true;
+  $("sendBtn").disabled = true;
+  $("typing").style.display = "block";
+  try {
+    const raw = await callGemini(apiMessages(), state.systemPrompt, 1500);
+    const obj = parseJSON(raw);
+    let reply, correction = null;
+    if(obj && obj.reply){
+      reply = obj.reply;
+      if(obj.correction && obj.correction.hasError) correction = obj.correction;
+    } else {
+      reply = raw.trim();   // 萬一沒回 JSON，直接顯示文字
+    }
+    const msg = { role: "assistant", display: true, content: reply, correction: correction };
+    state.messages.push(msg);
+    // 把糾錯掛到「上一則使用者訊息」後面顯示
+    renderMessages();
+    if(state.tts) speak(reply);
+  } catch(e){
+    $("messages").insertAdjacentHTML("beforeend",
+      '<div class="err">'+esc(e.message)+'</div>');
+    scrollDown();
+  } finally {
+    state.busy = false;
+    $("sendBtn").disabled = false;
+    $("typing").style.display = "none";
+  }
+}
+
+function sendMessage(){
+  if(state.busy) return;
+  const txt = $("chatInput").value.trim();
+  if(!txt) return;
+  state.messages.push({ role: "user", display: true, content: txt });
+  $("chatInput").value = "";
+  autoGrow($("chatInput"));
+  renderMessages();
+  runTurn();
+}
+
+function renderMessages(){
+  const box = $("messages");
+  box.innerHTML = "";
+  const visible = state.messages.filter(m => m.display);
+  visible.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "msg " + (m.role === "user" ? "user" : "ai");
+    div.textContent = m.content;
+    box.appendChild(div);
+    if(m.role === "assistant"){
+      const sp = document.createElement("button");
+      sp.className = "speak-btn";
+      sp.textContent = "🔊 朗讀";
+      sp.onclick = () => speak(m.content);
+      box.appendChild(sp);
+      if(m.correction) box.appendChild(correctionEl(m.correction));
+    }
+  });
+  scrollDown();
+}
+
+function correctionEl(c){
+  const d = document.createElement("div");
+  d.className = "correction";
+  d.innerHTML =
+    '<div class="h">✏️ 小提醒</div>' +
+    (c.original ? '<div class="line">原句：<span class="bad">'+esc(c.original)+'</span></div>' : '') +
+    (c.corrected ? '<div class="line">正確：<span class="good">'+esc(c.corrected)+'</span></div>' : '') +
+    (c.explanation ? '<div class="line">'+esc(c.explanation)+'</div>' : '');
+  return d;
+}
+
+function scrollDown(){
+  const box = $("messages");
+  box.scrollTop = box.scrollHeight;
+}
+
+$("sendBtn").onclick = sendMessage;
+$("chatInput").addEventListener("keydown", e => {
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+});
+$("chatInput").addEventListener("input", () => autoGrow($("chatInput")));
+function autoGrow(t){ t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 110) + "px"; }
+
+$("chatBack").onclick = () => {
+  if(confirm("確定要離開？這次對話將不會存成筆記。")) show("screen-home");
+};
+
+// ---------- 朗讀 (TTS) ----------
+let voicesList = [];
+
+$("ttsToggle").onclick = () => {
+  state.tts = !state.tts;
+  $("ttsToggle").classList.toggle("on", state.tts);
+  if(!state.tts && window.speechSynthesis) speechSynthesis.cancel();
+};
+
+// 整理語音名稱，讓下拉選單好讀
+function cleanVoiceName(v){
+  return v.name.replace(/^Microsoft\s+/i, "")
+               .replace(/\s*-\s*English.*$/i, "")
+               .replace(/\s*\((United States|United Kingdom|Australia)\)/i, "")
+               .trim();
+}
+// 為每個語音評分：神經/Natural 語音分數最高
+function rankVoice(v){
+  let s = 0;
+  if(/Natural/i.test(v.name)) s += 100;
+  if(/Online/i.test(v.name)) s += 40;
+  if(/Google/i.test(v.name)) s += 35;
+  if(/^en-US/i.test(v.lang)) s += 20;
+  else if(/^en-GB/i.test(v.lang)) s += 12;
+  else if(/^en/i.test(v.lang)) s += 8;
+  return s;
+}
+function setupVoices(){
+  if(!window.speechSynthesis) return;
+  const sel = $("voiceSel");
+  const all = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  if(all.length === 0){
+    // 尚未載入或此環境無語音
+    if(sel.options.length === 0)
+      sel.innerHTML = '<option value="">使用系統預設語音</option>';
+    return;
+  }
+  voicesList = all.slice().sort((a, b) => rankVoice(b) - rankVoice(a));
+  sel.innerHTML = "";
+  voicesList.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.voiceURI;
+    o.textContent = cleanVoiceName(v) + (rankVoice(v) >= 100 ? "  ⭐ 自然語音" : "");
+    sel.appendChild(o);
+  });
+  const saved = safeLS.get("ec_voice");
+  state.voiceURI = (saved && voicesList.some(v => v.voiceURI === saved))
+    ? saved : voicesList[0].voiceURI;
+  sel.value = state.voiceURI;
+}
+function browserHint(){
+  if(!/Edg\//.test(navigator.userAgent)){
+    $("voiceHint").textContent =
+      "提示：用 Microsoft Edge 開啟本 App，可使用免費的 ⭐ 自然語音；目前瀏覽器可能只有基本語音。";
+  }
+}
+if(window.speechSynthesis){
+  speechSynthesis.onvoiceschanged = setupVoices;
+}
+$("voiceSel").onchange = () => {
+  state.voiceURI = $("voiceSel").value;
+  safeLS.set("ec_voice", state.voiceURI);
+};
+$("testVoice").onclick = () =>
+  speak("Hi! I'm your English practice partner. Let's have a great conversation today.");
+
+function speak(text){
+  if(!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.95; u.pitch = 1.0;
+  const v = voicesList.find(x => x.voiceURI === state.voiceURI);
+  if(v){ u.voice = v; u.lang = v.lang; }
+  else { u.lang = "en-US"; }
+  speechSynthesis.speak(u);
+}
+
+// ---------- 語音輸入 (STT) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null, listening = false;
+if(SR){
+  recog = new SR();
+  recog.lang = "en-US";
+  recog.interimResults = false;
+  recog.onresult = e => {
+    const t = e.results[0][0].transcript;
+    const inp = $("chatInput");
+    inp.value = (inp.value ? inp.value + " " : "") + t;
+    autoGrow(inp); inp.focus();
+  };
+  recog.onend = () => { listening = false; $("micBtn").classList.remove("on"); };
+  recog.onerror = () => { listening = false; $("micBtn").classList.remove("on"); };
+}
+$("micBtn").onclick = () => {
+  if(!recog){ alert("此瀏覽器不支援語音輸入，請改用 Chrome，或直接打字。"); return; }
+  if(listening){ recog.stop(); return; }
+  try { recog.start(); listening = true; $("micBtn").classList.add("on"); }
+  catch(e){ /* 已在錄音 */ }
+};
+
+// ---------- 結束對話 → 產生筆記 ----------
+$("endBtn").onclick = async () => {
+  const turns = state.messages.filter(m => m.display).length;
+  if(turns < 2){ alert("再多聊幾句，才有足夠內容做筆記喔！"); return; }
+  show("screen-note");
+  $("noteHead").innerHTML = "";
+  $("noteBody").innerHTML = "";
+  $("noteGenMsg").innerHTML = '<div class="card"><span class="spinner" style="border-color:#ccc;border-top-color:var(--accent);"></span> 正在整理這次對話的生詞與句型…</div>';
+  try {
+    const note = await generateNotebook();
+    saveNotebook(note);
+    $("noteGenMsg").innerHTML = "";
+    renderNote(note, true);
+  } catch(e){
+    $("noteGenMsg").innerHTML = '<div class="err">'+esc(e.message)+'</div>';
+  }
+};
+
+async function generateNotebook(){
+  const transcript = state.messages.filter(m => m.display)
+    .map(m => (m.role === "user" ? "Learner: " : "Partner: ") + m.content)
+    .join("\n");
+  const sys = "You create study notes from an English conversation practice transcript for a Traditional Chinese speaking learner.";
+  const prompt =
+    "Conversation transcript:\n\n" + transcript + "\n\n" +
+    "From this conversation, extract useful learning material for the learner (level: " + state.level + ").\n" +
+    "Respond with ONLY a valid JSON object, no markdown fences:\n" +
+    '{\n' +
+    '  "vocabulary": [ {"word":"word or phrase","pos":"詞性 e.g. n./v./adj./phrase","meaning":"繁體中文意思","example":"an English example sentence"} ],\n' +
+    '  "patterns": [ {"pattern":"a useful English sentence pattern or structure","meaning":"繁體中文說明何時使用","example":"an English example sentence"} ]\n' +
+    '}\n' +
+    "Choose 5-10 vocabulary items and 3-6 sentence patterns that actually appeared in or are relevant to this conversation and useful for the learner's level.";
+  const raw = await callGemini([{ role:"user", content: prompt }], sys, 3000);
+  const obj = parseJSON(raw);
+  if(!obj) throw new Error("筆記產生失敗，請再試一次。");
+  return {
+    id: Date.now(),
+    date: new Date().toLocaleString("zh-TW", { dateStyle:"medium", timeStyle:"short" }),
+    scene: sceneLabel(),
+    job: state.job, level: state.level,
+    vocabulary: obj.vocabulary || [],
+    patterns: obj.patterns || []
+  };
+}
+
+function renderNote(note, fresh){
+  $("noteHead").innerHTML =
+    '<div class="card" style="margin-bottom:14px;">' +
+    (fresh ? '<div class="tag" style="background:var(--ok);">✓ 已存入筆記本</div><br>' : '') +
+    '<strong>'+esc(note.scene)+'</strong><br>' +
+    '<span class="sub">'+esc(note.date)+' ・ '+esc(note.level)+'</span></div>';
+  let html = "";
+  html += '<div class="card"><h2>📕 生詞 ('+note.vocabulary.length+')</h2>';
+  if(note.vocabulary.length === 0) html += '<p class="sub">這次沒有特別的生詞。</p>';
+  note.vocabulary.forEach(v => {
+    html += '<div class="vocab"><div><span class="w">'+esc(v.word)+'</span>' +
+            '<span class="pos">'+esc(v.pos||"")+'</span></div>' +
+            '<div class="mean">'+esc(v.meaning||"")+'</div>' +
+            (v.example ? '<div class="ex">"'+esc(v.example)+'"</div>' : '') + '</div>';
+  });
+  html += '</div>';
+  html += '<div class="card"><h2>📗 實用句型 ('+note.patterns.length+')</h2>';
+  if(note.patterns.length === 0) html += '<p class="sub">這次沒有特別的句型。</p>';
+  note.patterns.forEach(p => {
+    html += '<div class="pattern"><div class="p">'+esc(p.pattern)+'</div>' +
+            '<div class="mean">'+esc(p.meaning||"")+'</div>' +
+            (p.example ? '<div class="ex">"'+esc(p.example)+'"</div>' : '') + '</div>';
+  });
+  html += '</div>';
+  $("noteBody").innerHTML = html;
+}
+
+// ---------- 筆記本儲存 / 列表 ----------
+function loadNotebooks(){
+  try { return JSON.parse(safeLS.get("ec_notebooks") || "[]"); }
+  catch(e){ return []; }
+}
+function saveNotebook(note){
+  const all = loadNotebooks();
+  all.unshift(note);
+  safeLS.set("ec_notebooks", JSON.stringify(all));
+}
+function renderNotesList(){
+  const all = loadNotebooks();
+  const box = $("notesList");
+  if(all.length === 0){
+    box.innerHTML = '<div class="empty">📒 還沒有筆記。<br>完成一次練習後，這裡就會出現你的生詞與句型筆記。</div>';
+    return;
+  }
+  box.innerHTML = "";
+  all.forEach(note => {
+    const card = document.createElement("div");
+    card.className = "card notebook-item";
+    card.innerHTML =
+      '<div style="font-size:26px;">📝</div>' +
+      '<div style="flex:1; min-width:0;">' +
+        '<div style="font-weight:700;">'+esc(note.scene)+'</div>' +
+        '<div class="sub">'+esc(note.date)+' ・ 生詞 '+note.vocabulary.length+' ・ 句型 '+note.patterns.length+'</div>' +
+      '</div>' +
+      '<button class="icon-btn delNote" title="刪除">🗑️</button>';
+    card.querySelector(".delNote").onclick = (e) => {
+      e.stopPropagation();
+      if(confirm("刪除這份筆記？")){
+        const left = loadNotebooks().filter(n => n.id !== note.id);
+        safeLS.set("ec_notebooks", JSON.stringify(left));
+        renderNotesList();
+      }
+    };
+    card.onclick = () => { renderNote(note, false); show("screen-note"); };
+    box.appendChild(card);
+  });
+}
+
+$("noteBack").onclick = () => { renderNotesList(); show("screen-notes"); };
+$("noteHome").onclick = () => show("screen-home");
+$("notesBack").onclick = () => show("screen-home");
+
+// ---------- 啟動 ----------
+init();
+</script>
+</body>
+</html>
